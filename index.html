@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CNC3 - Source Code Analysis</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: lightgray;
+            color: black;
+        }
+
+        header {
+            background: #000;
+            color: white;
+            text-align: center;
+            padding: 32px 16px;
+        }
+
+        header img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        #maps {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .map {
+            background: white;
+            margin-bottom: 32px;
+            padding: 16px;
+            border-radius: 6px;
+
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .map img {
+            width: 100%;
+            border-radius: 4px;
+        }
+
+        .map h2 {
+            margin-top: 0;
+        }
+
+        .meta {
+            font-style: italic;
+            color: #444;
+            margin-bottom: 16px;
+        }
+
+        .description h3 {
+            margin-top: 0;
+        }
+
+        .toggle-script {
+            margin: 16px 0 8px;
+            padding: 8px 12px;
+            background: #222;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        .toggle-script:hover {
+            background: #444;
+        }
+
+        .script {
+            background: #111;
+            color: #0f0;
+            padding: 12px;
+            overflow-x: auto;
+            white-space: pre;
+            border-radius: 4px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 900px) {
+            .map {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <img src="https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/24790/header.jpg?t=1741704759">
+        <h1>Command & Conquer 3 Tiberium Wars</h1>
+        <p>Source Code Analysis</p>
+    </header>
+
+    <div id="maps"></div>
+
+    <script>
+        const maps = [
+            {
+                title: "Difficulty Modifier",
+
+                summary: `
+<p>
+there are 3 selectable difficulties, EASY, MEDIUM & HARD. <br>
+this changes the way the game plays. here are the changes. <br>
+<br>
+SINGLE PLAYER EASY: DAMAGE_MULT x 25 <br>
+SINGLE PLAYER MEDIUM: DAMAGE_MULT x 100 <br>
+SINGLE PLAYER HARD: DAMAGE_MULT x 120 <br>
+</p>
+        `,
+
+                script: `
+https://github.com/electronicarts/CnC_Modding_Support/blob/main/Tiberium%20Wars/Xml/GlobalData/AttributeModifier.xml
+
+SINGLEPLAYER
+		id="EasyAISinglePlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="25"
+
+		id="MediumAISinglePlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="100"
+
+		id="HardAISinglePlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="120"
+
+MULTIPLAYER
+		id="EasyAIMultiPlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="100"
+		Modifier Type="EXPERIENCE" Value="10"
+
+		id="MediumAIMultiPlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="100"
+
+		id="HardAIMultiPlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="100"
+
+        `
+            },
+
+            {
+                title: "Unit Levels",
+
+                summary: `
+<p>
+there are 3 Unit Levels, VETERAN, ELITE & HERO. <br>
+these units gain additional attributes. here are the changes. <br>
+<br>
+Unit_Veteran: <br>
+DAMAGE_MULT x 110 <br>
+HEALTH_MULT x 110 <br>
+<br>
+Unit_Elite: <br>
+DAMAGE_MULT x 120 <br>
+HEALTH_MULT x 120 <br>
+<br>
+Unit_Heroic: <br>
+DAMAGE_MULT x 120 <br>
+HEALTH_MULT x 150 <br>
+SUPPRESSABILITY x 300 <br>
+RATE_OF_FIRE x 200 <br>
+</p>
+        `,
+
+                script: `
+https://github.com/electronicarts/CnC_Modding_Support/blob/main/Tiberium%20Wars/Xml/GlobalData/AttributeModifier.xml
+
+
+		id="Unit_Veteran"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="110"
+		Modifier Type="HEALTH_MULT" Value="110"
+
+		id="Unit_Elite"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="120"
+		Modifier Type="HEALTH_MULT" Value="120"
+
+		id="Unit_Heroic"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="120"
+		Modifier Type="HEALTH_MULT" Value="150"
+		Modifier Type="SUPPRESSABILITY" Value="300"
+		Modifier Type="RATE_OF_FIRE" Value="200"
+        `
+            },
+
+        ];
+    </script>
+
+    <script>
+        const container = document.getElementById("maps");
+
+        maps.forEach(map => {
+            const el = document.createElement("div");
+            //el.className = "map";
+
+            el.innerHTML = `
+
+
+        <div>
+            <h2>${map.title}</h2>
+            <div class="description">
+                ${map.summary}
+            </div>
+
+            <button class="toggle-script">Show Source Code</button>
+            <pre class="script hidden">${map.script}</pre>
+        </div>
+    `;
+
+            container.appendChild(el);
+        });
+    </script>
+
+    <script>
+        document.addEventListener("click", e => {
+            if (!e.target.classList.contains("toggle-script")) return;
+
+            const script = e.target.nextElementSibling;
+            const hidden = script.classList.toggle("hidden");
+
+            e.target.textContent = hidden
+                ? "Show Source Code"
+                : "Hide Source Code";
+        });
+    </script>
+
+</body>
+
+</html>
