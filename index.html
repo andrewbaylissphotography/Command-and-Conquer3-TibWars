@@ -114,6 +114,54 @@
 
     <script>
         const maps = [
+{
+                title: "Game Version",
+
+                summary: `
+<p>
+Playing this through the Ulitmate Collection on Steam will install the 1.10 version. <br>
+this version was a proposed patch but never released. <br>
+there are many eco changes that focus on pvp <br>
+
+</p>
+        `,
+
+                script: `
+https://github.com/electronicarts/CnC_Modding_Support/blob/main/Tiberium%20Wars/Xml/GlobalData/AttributeModifier.xml
+
+SINGLEPLAYER
+		id="EasyAISinglePlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="25"
+
+		id="MediumAISinglePlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="100"
+
+		id="HardAISinglePlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="120"
+
+MULTIPLAYER
+		id="EasyAIMultiPlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="100"
+		Modifier Type="EXPERIENCE" Value="10"
+
+		id="MediumAIMultiPlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="100"
+
+		id="HardAIMultiPlayer_Bonus"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="100"
+
+        `
+            },
+
+
+
+
             {
                 title: "Difficulty Modifier",
 
@@ -182,6 +230,38 @@ DAMAGE_MULT x 120 <br>
 HEALTH_MULT x 150 <br>
 SUPPRESSABILITY x 300 <br>
 RATE_OF_FIRE x 200 <br>
+</p>
+        `,
+
+                script: `
+https://github.com/electronicarts/CnC_Modding_Support/blob/main/Tiberium%20Wars/Xml/GlobalData/AttributeModifier.xml
+
+
+		id="Unit_Veteran"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="110"
+		Modifier Type="HEALTH_MULT" Value="110"
+
+		id="Unit_Elite"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="120"
+		Modifier Type="HEALTH_MULT" Value="120"
+
+		id="Unit_Heroic"
+		Category="LEVEL"
+		Modifier Type="DAMAGE_MULT" Value="120"
+		Modifier Type="HEALTH_MULT" Value="150"
+		Modifier Type="SUPPRESSABILITY" Value="300"
+		Modifier Type="RATE_OF_FIRE" Value="200"
+        `
+            },
+
+            {
+                title: "Armour Values",
+
+                summary: `
+<p>
+armour is defined by changing the value from 100. 0 is invunrable and 200 is extremly weak
 </p>
         `,
 
