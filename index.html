@@ -114,53 +114,19 @@
 
     <script>
         const maps = [
-{
+            {
                 title: "Game Version",
 
                 summary: `
 <p>
-Playing this through the Ulitmate Collection on Steam will install the 1.10 version. <br>
+the Ulitmate Collection on Steam will install the 1.10 version. <br>
 this version was a proposed patch but never released. <br>
-there are many eco changes that focus on pvp <br>
-
+there are many eco changes that focus on pvp but these changes are not in game. so it may say 1.10 but it uses it 1.09 <br>
 </p>
         `,
 
-                script: `
-https://github.com/electronicarts/CnC_Modding_Support/blob/main/Tiberium%20Wars/Xml/GlobalData/AttributeModifier.xml
-
-SINGLEPLAYER
-		id="EasyAISinglePlayer_Bonus"
-		Category="LEVEL"
-		Modifier Type="DAMAGE_MULT" Value="25"
-
-		id="MediumAISinglePlayer_Bonus"
-		Category="LEVEL"
-		Modifier Type="DAMAGE_MULT" Value="100"
-
-		id="HardAISinglePlayer_Bonus"
-		Category="LEVEL"
-		Modifier Type="DAMAGE_MULT" Value="120"
-
-MULTIPLAYER
-		id="EasyAIMultiPlayer_Bonus"
-		Category="LEVEL"
-		Modifier Type="DAMAGE_MULT" Value="100"
-		Modifier Type="EXPERIENCE" Value="10"
-
-		id="MediumAIMultiPlayer_Bonus"
-		Category="LEVEL"
-		Modifier Type="DAMAGE_MULT" Value="100"
-
-		id="HardAIMultiPlayer_Bonus"
-		Category="LEVEL"
-		Modifier Type="DAMAGE_MULT" Value="100"
-
-        `
+                script: ``
             },
-
-
-
 
             {
                 title: "Difficulty Modifier",
@@ -214,7 +180,7 @@ MULTIPLAYER
 
                 summary: `
 <p>
-there are 3 Unit Levels, VETERAN, ELITE & HERO. <br>
+there are 3 Unit Levels, VETERAN, ELITE & HEROIC. <br>
 these units gain additional attributes. here are the changes. <br>
 <br>
 Unit_Veteran: <br>
@@ -257,38 +223,139 @@ https://github.com/electronicarts/CnC_Modding_Support/blob/main/Tiberium%20Wars/
             },
 
             {
-                title: "Armour Values",
+                title: "Armor Templates (Parsed)",
 
                 summary: `
 <p>
-armour is defined by changing the value from 100. 0 is invunrable and 200 is extremly weak
+This table is generated directly from <code>Armor.xml</code>.<br>
+Values are percentages where <b>100 = normal</b>, <b>lower = stronger</b>, <b>higher = weaker</b>.<br>
+<br>
+<b>All vechiles have Directional Damage Scaling: Side 110 | Rear 150</b>
+
 </p>
-        `,
+<div id="armor-table-container">Loading armor data...</div>
+    `,
 
-                script: `
-https://github.com/electronicarts/CnC_Modding_Support/blob/main/Tiberium%20Wars/Xml/GlobalData/AttributeModifier.xml
-
-
-		id="Unit_Veteran"
-		Category="LEVEL"
-		Modifier Type="DAMAGE_MULT" Value="110"
-		Modifier Type="HEALTH_MULT" Value="110"
-
-		id="Unit_Elite"
-		Category="LEVEL"
-		Modifier Type="DAMAGE_MULT" Value="120"
-		Modifier Type="HEALTH_MULT" Value="120"
-
-		id="Unit_Heroic"
-		Category="LEVEL"
-		Modifier Type="DAMAGE_MULT" Value="120"
-		Modifier Type="HEALTH_MULT" Value="150"
-		Modifier Type="SUPPRESSABILITY" Value="300"
-		Modifier Type="RATE_OF_FIRE" Value="200"
-        `
-            },
+                script: `Loaded dynamically from https://raw.githubusercontent.com/electronicarts/CnC_Modding_Support/main/Tiberium%20Wars/Xml/GlobalData/Armor.xml`
+            }
 
         ];
+    </script>
+
+    <script>
+        async function loadArmorTemplates() {
+            const url = "https://raw.githubusercontent.com/electronicarts/CnC_Modding_Support/main/Tiberium%20Wars/Xml/GlobalData/Armor.xml";
+
+            try {
+                const res = await fetch(url);
+                const text = await res.text();
+
+                const parser = new DOMParser();
+                const xml = parser.parseFromString(text, "application/xml");
+
+                // 🔑 key change: ArmorTemplate
+                const templates = xml.querySelectorAll("ArmorTemplate");
+
+                const data = [];
+
+                templates.forEach(t => {
+                    const id = t.getAttribute("id");
+
+                    const defaultVal = t.getAttribute("Default") || "-";
+                    const side = t.getAttribute("SideDamageScalar") || "-";
+                    const rear = t.getAttribute("RearDamageScalar") || "-";
+
+                    const values = {};
+
+                    t.querySelectorAll("Armor").forEach(a => {
+                        const type = a.getAttribute("Damage");
+                        const percent = a.getAttribute("Percent");
+
+                        if (type && percent) {
+                            values[type] = percent;
+                        }
+                    });
+
+                    data.push({
+                        id,
+                        defaultVal,
+                        side,
+                        rear,
+                        values
+                    });
+                });
+
+                renderArmorTable(data);
+
+            } catch (err) {
+                document.getElementById("armor-table-container").innerHTML =
+                    "Failed to load Armor.xml";
+                console.error(err);
+            }
+        }
+
+        function renderArmorTable(data) {
+            const container = document.getElementById("armor-table-container");
+
+            if (!data.length) {
+                container.innerHTML = "No armor data found.";
+                return;
+            }
+
+            // collect all damage types
+            const damageTypes = new Set();
+            data.forEach(a => {
+                Object.keys(a.values).forEach(k => damageTypes.add(k));
+            });
+
+            const typesArray = [...damageTypes];
+
+            const table = document.createElement("table");
+            table.style.width = "100%";
+            table.style.borderCollapse = "collapse";
+            table.style.marginTop = "12px";
+
+            table.innerHTML = `
+        <thead>
+            <tr>
+                <th style="border:1px solid #ccc;padding:6px;">Armor</th>
+                ${typesArray.map(t => `
+                    <th style="border:1px solid #ccc;padding:6px;">${t}</th>
+                `).join("")}
+            </tr>
+        </thead>
+        <tbody>
+            ${data.map(a => `
+                <tr>
+                    <td style="border:1px solid #ccc;padding:6px;">${a.id}</td>
+                    ${typesArray.map(t => {
+                const val = a.values[t] ?? "-";
+
+                // simple color logic
+                let color = "#fff";
+                if (val !== "-") {
+                    const num = Number(val);
+                    if (num < 100) color = "#c8f7c5";   // strong
+                    else if (num > 100) color = "#f7c5c5"; // weak
+                }
+
+                return `
+                            <td style="border:1px solid #ccc;padding:6px;background:${color}">
+                                ${val}
+                            </td>
+                        `;
+            }).join("")}
+                </tr>
+            `).join("")}
+        </tbody>
+    `;
+
+            container.innerHTML = "";
+            container.appendChild(table);
+        }
+
+        // run after page builds
+        window.addEventListener("load", loadArmorTemplates);
     </script>
 
     <script>
