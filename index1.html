@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CNC3 Armor Analysis</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #ddd;
+}
+
+header {
+    background: #000;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+.section {
+    background: white;
+    margin: 20px;
+    padding: 20px;
+    border-radius: 6px;
+}
+
+h2 {
+    margin-top: 0;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+td, th {
+    border: 1px solid #ccc;
+    padding: 6px;
+    text-align: center;
+    font-size: 12px;
+}
+
+.buff { background: #f7c5c5; }   /* takes more damage */
+.nerf { background: #c5e1f7; }   /* takes less damage */
+.same { background: #eee; }
+
+.analysis {
+    background: #f5f5f5;
+    padding: 12px;
+    border-left: 4px solid #333;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>CNC3 Armor Analysis</h1>
+    <p>Tiberium Wars vs Kane's Wrath</p>
+</header>
+
+<div class="section">
+    <h2>Overview</h2>
+    <p>
+        This compares armor scalars between the two games.<br>
+        <b>100 = normal damage</b>, lower = resistant, higher = vulnerable.
+    </p>
+
+    <div class="analysis">
+        <b>Key Observations:</b><br>
+        • Rockets are generally stronger vs vehicles in Kane’s Wrath<br>
+        • Gun damage is weaker vs vehicles<br>
+        • Infantry are less vulnerable to rockets<br>
+        • Overall: stronger counter system in Kane’s Wrath
+    </div>
+</div>
+
+<div class="section">
+    <h2>Tiberium Wars Armor</h2>
+    <div id="tw"></div>
+</div>
+
+<div class="section">
+    <h2>Kane's Wrath Armor</h2>
+    <div id="kw"></div>
+</div>
+
+<div class="section">
+    <h2>Differences (KW vs TW)</h2>
+    <p>Only changed values are shown</p>
+    <div id="diff"></div>
+
+    <div id="auto-analysis" class="analysis">
+        Generating analysis...
+    </div>
+</div>
+
+<script>
+async function loadXML(url) {
+    const res = await fetch(url);
+    const text = await res.text();
+    return new DOMParser().parseFromString(text, "application/xml");
+}
+
+function parseArmor(xml) {
+    const data = {};
+    xml.querySelectorAll("ArmorTemplate").forEach(t => {
+        const id = t.getAttribute("id");
+        data[id] = {};
+
+        t.querySelectorAll("Armor").forEach(a => {
+            data[id][a.getAttribute("Damage")] =
+                Number(a.getAttribute("Percent"));
+        });
+    });
+    return data;
+}
+
+function getTypes(tw, kw) {
+    const set = new Set();
+    [tw, kw].forEach(d =>
+        Object.values(d).forEach(v =>
+            Object.keys(v).forEach(k => set.add(k))
+        )
+    );
+    return [...set];
+}
+
+function renderTable(data, id, types) {
+    let html = "<table><tr><th>Armor</th>";
+    types.forEach(t => html += `<th>${t}</th>`);
+    html += "</tr>";
+
+    Object.keys(data).forEach(a => {
+        html += `<tr><td>${a}</td>`;
+        types.forEach(t => {
+            const val = data[a][t] ?? "-";
+            html += `<td>${val}</td>`;
+        });
+        html += "</tr>";
+    });
+
+    html += "</table>";
+    document.getElementById(id).innerHTML = html;
+}
+
+function renderDiff(tw, kw, types) {
+    let html = "<table><tr><th>Armor</th>";
+    types.forEach(t => html += `<th>${t}</th>`);
+    html += "</tr>";
+
+    let summary = {};
+
+    const all = new Set([...Object.keys(tw), ...Object.keys(kw)]);
+
+    all.forEach(a => {
+        let changed = false;
+        let row = `<tr><td>${a}</td>`;
+
+        types.forEach(t => {
+            const x = tw[a]?.[t];
+            const y = kw[a]?.[t];
+
+            let cls = "", text = "-";
+
+            if (x != null && y != null && x !== y) {
+                changed = true;
+                text = `${x} → ${y}`;
+
+                if (y > x) {
+                    cls = "buff";
+                    summary[t] = (summary[t] || 0) + 1;
+                } else {
+                    cls = "nerf";
+                    summary[t] = (summary[t] || 0) - 1;
+                }
+            }
+
+            row += `<td class="${cls}">${text}</td>`;
+        });
+
+        row += "</tr>";
+
+        if (changed) html += row;
+    });
+
+    html += "</table>";
+    document.getElementById("diff").innerHTML = html;
+
+    generateAnalysis(summary);
+}
+
+function generateAnalysis(summary) {
+    let text = "<b>Detected Balance Trends:</b><br>";
+
+    Object.keys(summary).forEach(type => {
+        const val = summary[type];
+
+        if (val > 0)
+            text += `• ${type}: generally more effective in KW<br>`;
+        else if (val < 0)
+            text += `• ${type}: generally less effective in KW<br>`;
+    });
+
+    document.getElementById("auto-analysis").innerHTML = text;
+}
+
+async function init() {
+    const twXML = await loadXML("https://raw.githubusercontent.com/electronicarts/CnC_Modding_Support/main/Tiberium%20Wars/Xml/GlobalData/Armor.xml");
+    const kwXML = await loadXML("https://raw.githubusercontent.com/electronicarts/CnC_Modding_Support/main/Kanes%20Wrath/Xml/GlobalData/Armor.xml");
+
+    const tw = parseArmor(twXML);
+    const kw = parseArmor(kwXML);
+
+    const types = getTypes(tw, kw);
+
+    renderTable(tw, "tw", types);
+    renderTable(kw, "kw", types);
+    renderDiff(tw, kw, types);
+}
+
+init();
+</script>
+
+</body>
+</html>
